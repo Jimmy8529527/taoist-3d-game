@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>道家捉妖 · 3D角色原型</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101722;color:#f5ead2;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC",sans-serif}
+#hud{position:fixed;top:env(safe-area-inset-top,12px);left:0;right:0;padding:16px 18px;pointer-events:none}
+h1{font-size:19px;margin:0 0 5px;letter-spacing:1px}p{font-size:12px;margin:0;color:#c8bda8}
+#tip{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);left:0;right:0;text-align:center;font-size:12px;color:#d8c9a8;pointer-events:none}
+#err{position:fixed;bottom:60px;left:12px;right:12px;color:#ffb9a8;font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<div id="hud"><h1>道家捉妖｜第一階段：3D角色</h1><p>風格：Stylized　·　視角：45°斜角　·　職業：年輕道士</p></div>
+<div id="tip">用手指拖動畫面旋轉角色 · 雙指縮放</div><div id="err"></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x101722);
+scene.fog=new THREE.Fog(0x101722,9,22);
+const camera=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,.1,100);
+camera.position.set(5,4.2,7);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1.45,0);controls.minDistance=4;controls.maxDistance=12;controls.maxPolarAngle=Math.PI*.49;
+scene.add(new THREE.HemisphereLight(0xbfd9ff,0x392b20,2));
+const key=new THREE.DirectionalLight(0xffe2b4,3.2);key.position.set(4,8,5);key.castShadow=true;scene.add(key);
+const rim=new THREE.DirectionalLight(0x668bff,2);rim.position.set(-5,4,-4);scene.add(rim);
+const mat=(c,rough=.78,metal=0)=>new THREE.MeshStandardMaterial({color:c,roughness:rough,metalness:metal});
+const robe=mat(0x263c55),robe2=mat(0x344f6d),gold=mat(0xd6ad58,.42,.45),skin=mat(0xf0c49c),dark=mat(0x20232a),hair=mat(0x17191e),jade=mat(0x4da58b,.35,.25),paper=mat(0xe8d9ad);
+const hero=new THREE.Group();scene.add(hero);
+function ball(parent,m,pos,scale,seg=24){const o=new THREE.Mesh(new THREE.SphereGeometry(1,seg,16),m);o.position.set(...pos);o.scale.set(...scale);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function box(parent,m,pos,size){const o=new THREE.Mesh(new THREE.BoxGeometry(...size),m);o.position.set(...pos);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,m,pos,r1,r2,h,n=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),m);o.position.set(...pos);o.castShadow=true;parent.add(o);return o}
+// boots and legs
+for(const x of [-.22,.22]){
+ ball(hero,dark,[x,.23,.03],[.19,.14,.32]);
+ box(hero,robe2,[x,.66,0],[.25,.65,.28]);
+ box(hero,gold,[x,.39,.02],[.27,.08,.3]);
+}
+// robe body, broad sleeves
+cyl(hero,robe,[0,1.32,0],.43,.56,1.12,8);
+ball(hero,robe2,[0,1.75,0],[.48,.36,.34]);
+for(const s of [-1,1]){
+ const sleeve=ball(hero,robe2,[s*.53,1.55,.02],[.24,.27,.29]);sleeve.rotation.z=s*.35;
+ ball(hero,skin,[s*.68,1.32,.1],[.12,.12,.12]);
+ // belt ornaments
+ ball(hero,gold,[s*.22,1.12,.43],[.055,.07,.035]);
+}
+// front robe trim and belt
+box(hero,gold,[0,1.18,.49],[.62,.09,.035]);
+box(hero,robe2,[0,1.38,.465],[.09,.68,.035]);
+ball(hero,gold,[0,1.18,.53],[.09,.09,.045]);
+// neck and head
+cyl(hero,skin,[0,1.98,0],.12,.13,.18);
+ball(hero,skin,[0,2.25,0],[.34,.39,.31],32);
+// ears
+for(const s of [-1,1])ball(hero,skin,[s*.34,2.26,0],[.075,.12,.08]);
+// hair cap and bun
+ball(hero,hair,[0,2.49,-.015],[.35,.19,.32]);
+ball(hero,hair,[0,2.67,-.05],[.13,.17,.13]);
+cyl(hero,gold,[0,2.62,-.05],.14,.14,.045,16);
+// hair fringe
+ball(hero,hair,[0,2.43,.255],[.28,.12,.12]);
+// eyes, brows
+for(const s of [-1,1]){
+ ball(hero,dark,[s*.12,2.29,.285],[.035,.045,.025]);
+ ball(hero,hair,[s*.12,2.36,.28],[.065,.018,.025]);
+}
+// small moustache / determined face
+ball(hero,hair,[0,2.12,.292],[.10,.035,.025]);
+// Taoist hat ribbon and talisman
+const ribbon=box(hero,gold,[0,2.52,.02],[.62,.045,.035]);
+const talisman=box(hero,paper,[0,2.13,.36],[.13,.27,.025]);
+for(let i=0;i<3;i++)box(hero,mat(0x9d3f32),[0,2.21-i*.065,.38],[.065,.012,.008]);
+// sword on back
+const sword=new THREE.Group();hero.add(sword);sword.position.set(-.38,1.35,-.2);sword.rotation.z=.18;sword.rotation.x=-.2;
+box(sword,dark,[0,.35,0],[.12,.8,.12]);box(sword,gold,[0,-.08,0],[.3,.07,.15]);
+cyl(sword,gold,[0,-.25,0],.055,.055,.35,10);
+// left hand holds a jade talisman orb
+ball(hero,jade,[-.76,1.35,.13],[.13,.13,.13]);
+const glow=new THREE.PointLight(0x54e4bd,1.2,2);glow.position.set(-.76,1.38,.2);hero.add(glow);
+// floor and circular plinth
+const floor=new THREE.Mesh(new THREE.CircleGeometry(30,64),mat(0x172332));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;floor.receiveShadow=true;scene.add(floor);
+const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.15,1.25,.18,48),mat(0x39475a,.5,.3));plinth.position.y=.02;plinth.receiveShadow=true;plinth.castShadow=true;scene.add(plinth);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(1.03,.025,8,64),gold);ring.rotation.x=Math.PI/2;ring.position.y=.12;scene.add(ring);
+// subtle floating motes
+for(let i=0;i<24;i++){const p=ball(scene,mat(i%2?0xd8b56b:0x65cbb0,.4,.2),[(Math.random()-.5)*5,Math.random()*3+.3,(Math.random()-.5)*5],[.018,.018,.018],8)}
+hero.position.y=.12;
+function animate(){requestAnimationFrame(animate);hero.rotation.y+=.002;controls.update();renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script>
+</body></html>
